@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operational Activity & Workforce Insights — SIM Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f6fa;--surface:#ffffff;--surface-alt:#f0f2f8;--text:#2d3436;--text-sec:#636e72;--border:#dfe6e9;
+  --primary:#5bb5b5;--secondary:#5b6abf;--accent:#7c5cbf;--success:#00b894;--warning:#fdcb6e;--danger:#d63031;
+  --shadow:0 2px 8px rgba(0,0,0,0.06);
+  --c1:#5bb5b5;--c2:#5b6abf;--c3:#a29bfe;--c4:#fdcb6e;--c5:#00b894;--c6:#e17055;
+  --teal:#5bb5b5;--navy:#5b6abf;--lteal:rgba(91,181,181,0.12);--lnavy:rgba(91,106,191,0.12);
+}
+[data-theme="dark"] {
+  --bg:#1a1a2e;--surface:#16213e;--surface-alt:#0f3460;--text:#eaf0f1;--text-sec:#a4b0be;--border:#2d3436;
+  --primary:#6ec6c6;--secondary:#7b8cde;--accent:#a29bfe;--success:#55efc4;--warning:#ffeaa7;--danger:#ff7675;
+  --shadow:0 2px 8px rgba(0,0,0,0.3);
+  --c1:#6ec6c6;--c2:#7b8cde;--c3:#a29bfe;--c4:#ffeaa7;--c5:#55efc4;--c6:#fab1a0;
+  --teal:#6ec6c6;--navy:#7b8cde;--lteal:rgba(110,198,198,0.15);--lnavy:rgba(123,140,222,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);transition:background 0.3s,color 0.3s}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--text-sec);border-radius:3px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+@keyframes flash{0%{opacity:0.4}100%{opacity:1}}.flash{animation:flash 0.35s ease}
+
+.header{background:var(--surface);padding:18px 32px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.08);border-bottom:3px solid var(--primary)}
+.header h1{font-size:20px;font-weight:700;color:var(--text);letter-spacing:-0.3px}
+.header p{font-size:12px;color:var(--text-sec);margin-top:2px}
+.hc{display:flex;align-items:center;gap:10px}
+.hc select,.hc button{background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:7px 14px;color:var(--text);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit}
+.hc select{padding-right:28px;appearance:none}
+select option{color:#2d3436}
+.live{cursor:default;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-sec)}
+.ldot{width:7px;height:7px;border-radius:4px;background:#00b894;animation:pulse 2s infinite}
+
+.container{padding:24px 32px;max-width:1440px;margin:0 auto}
+
+/* Section titles matching reference */
+.st{font-size:16px;font-weight:700;color:var(--secondary);margin:32px 0 14px;padding-left:12px;border-left:4px solid var(--primary)}
+
+/* KPI cards - clean white like reference */
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.kc{background:var(--surface);border-radius:12px;padding:20px 24px;box-shadow:var(--shadow);border:1px solid var(--border);animation:fadeIn 0.4s ease;text-align:center}
+.kl{font-size:11px;color:var(--text-sec);font-weight:500;margin-bottom:6px}
+.kv{font-size:28px;font-weight:800;color:var(--text);line-height:1.2}
+.kv.teal{color:var(--primary)}.kv.navy{color:var(--secondary)}.kv.red{color:var(--danger)}
+.ksub{font-size:11px;color:var(--text-sec);margin-top:4px}
+.kch{font-size:11px;margin-top:4px;font-weight:600}
+.kch.up{color:var(--success)}.kch.down{color:var(--danger)}
+
+/* Grids */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.g31{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.g13{display:grid;grid-template-columns:1fr 2fr;gap:16px}
+
+.card{background:var(--surface);border-radius:12px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);animation:fadeIn 0.5s ease;overflow:hidden}
+.ct{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ct .dot{width:10px;height:10px;border-radius:3px}
+.ct .dot.t{background:var(--primary)}.ct .dot.n{background:var(--secondary)}
+
+.chart-box{position:relative;width:100%;height:260px}
+.chart-box.tall{height:300px}
+.chart-box.short{height:220px}
+
+/* Tables matching reference */
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{padding:10px 12px;font-size:10px;font-weight:600;color:var(--text-sec);text-align:left;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid var(--border);background:var(--surface-alt)}
+td{padding:10px 12px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border)}
+tr:hover td{background:var(--surface-alt)}
+
+/* Gauge styles like the reference screenshots */
+.gauge-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.gauge-card{background:var(--surface);border-radius:12px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);text-align:center}
+.gauge-label{font-size:11px;font-weight:500;color:var(--text-sec);margin-bottom:4px}
+.gauge-canvas{width:100%;height:120px}
+.gauge-val{font-size:22px;font-weight:800;color:var(--text);margin-top:-10px}
+
+/* Progress bars */
+.pbar{margin-bottom:12px}.pbar-head{display:flex;justify-content:space-between;margin-bottom:4px}
+.pbar-label{font-size:12px;font-weight:500;color:var(--text)}.pbar-val{font-size:11px;color:var(--text-sec)}
+.pbar-track{height:8px;border-radius:4px;background:var(--surface-alt);overflow:hidden}
+.pbar-fill{height:100%;border-radius:4px;transition:width 0.6s}
+.pbar-fill.ok{background:var(--primary)}.pbar-fill.warn{background:var(--warning)}.pbar-fill.bad{background:var(--danger)}
+
+/* Badges */
+.badge{padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;text-transform:uppercase}
+.badge.high{background:rgba(214,48,49,0.1);color:var(--danger)}
+.badge.medium{background:rgba(253,203,110,0.2);color:#e17055}
+.badge.low{background:rgba(0,184,148,0.1);color:var(--success)}
+
+.footer{margin-top:40px;padding:16px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;color:var(--text-sec);font-size:11px}
+.fl{display:flex;align-items:center;gap:6px}.fd{width:7px;height:7px;border-radius:4px;background:var(--success)}
+@media(max-width:1200px){.kg{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.kg,.g2,.g3,.g31,.g13,.gauge-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>Operational Activity & Workforce Insights</h1>
+    <p>Store Inventory Module — Inbound & Outbound Operations Dashboard</p>
+  </div>
+  <div class="hc">
+    <select id="branchSelect" onchange="switchBranch(this.value)">
+      <option>Mumbai Central</option><option>Delhi NCR</option><option>Bangalore South</option>
+      <option>Chennai Hub</option><option>Hyderabad East</option><option>Pune Hinjewadi</option>
+    </select>
+    <button id="themeToggle" onclick="toggleTheme()">Dark Mode</button>
+    <div class="live"><span class="ldot"></span><span id="liveTime"></span></div>
+  </div>
+</div>
+<div class="container">
+
+  <!-- Outbound Operation Overview -->
+  <div class="st">Outbound Operation Overview</div>
+  <div id="outboundCards" class="kg"></div>
+
+  <!-- Invoice Section -->
+  <div class="st">Invoice</div>
+  <div id="invoiceCards" class="kg"></div>
+
+  <!-- Purchase - ASN Trend & GRN Trend -->
+  <div class="st">Purchase</div>
+  <div class="g31">
+    <div class="card"><div class="ct"><span class="dot t"></span>ASN Trend</div><div class="chart-box"><canvas id="cAsn"></canvas></div></div>
+    <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+      <div id="asnSummary"></div>
+    </div>
+  </div>
+  <div class="g31" style="margin-top:16px">
+    <div class="card"><div class="ct"><span class="dot n"></span>GRN Trend</div><div class="chart-box"><canvas id="cGrn"></canvas></div></div>
+    <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+      <div id="grnSummary"></div>
+    </div>
+  </div>
+
+  <!-- Inbound Operation Times -->
+  <div class="st">Inbound Operation Times</div>
+  <div class="g2">
+    <div class="card"><div class="ct"><span class="dot t"></span>Time from GRN to Putaway Completion (AVG) & GP to GRN (AVG)</div><div class="chart-box tall"><canvas id="cInboundOps"></canvas></div></div>
+    <div class="card"><div class="ct"><span class="dot n"></span>Average Time between ASN Creation and Gate Pass Creation</div><div class="chart-box tall"><canvas id="cAsnGp"></canvas></div></div>
+  </div>
+
+  <!-- Picking -->
+  <div class="st">Picking</div>
+  <div class="g3">
+    <div class="gauge-card"><div class="gauge-label">Open Picklist Lines</div><div class="chart-box short"><canvas id="gOpen"></canvas></div></div>
+    <div class="gauge-card"><div class="gauge-label">Picked Lines</div><div class="chart-box short"><canvas id="gPicked"></canvas></div></div>
+    <div class="card"><div class="ct">Pending Picking</div><div style="overflow-x:auto;max-height:260px;overflow-y:auto"><table><thead><tr><th>SUB Zone</th><th>Open Picklist Lines</th><th>Picked Lines</th></tr></thead><tbody id="pickingTable"></tbody></table></div></div>
+  </div>
+  <div class="gauge-grid" style="margin-top:16px">
+    <div class="gauge-card"><div class="gauge-label">Picked Lines Pending for Invoice (Today)</div><div class="chart-box short"><canvas id="gPendToday"></canvas></div></div>
+    <div class="gauge-card"><div class="gauge-label">Picked Lines Pending Invoice (Overall)</div><div class="chart-box short"><canvas id="gPendOverall"></canvas></div></div>
+  </div>
+
+  <!-- Dispatch -->
+  <div class="st">Dispatch</div>
+  <div class="g2">
+    <div class="card"><div class="ct"><span class="dot t"></span>Dispatch Volume by Day</div><div class="chart-box"><canvas id="cDispatch"></canvas></div></div>
+    <div class="card"><div class="ct"><span class="dot n"></span>Dispatch On-Time % Trend</div><div class="chart-box"><canvas id="cOntime"></canvas></div></div>
+  </div>
+
+  <!-- Operator Performance -->
+  <div class="st">Operator Movement & Productivity</div>
+  <div class="g2">
+    <div class="card"><div class="ct">Operator Performance Leaderboard</div><div style="overflow-x:auto"><table><thead><tr><th>Operator</th><th>Tasks</th><th>Avg Time</th><th>Accuracy</th><th>Zone</th></tr></thead><tbody id="opTable"></tbody></table></div></div>
+    <div class="card"><div class="ct"><span class="dot t"></span>Activity-Level Performance vs Targets</div><div id="perfBars"></div></div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="st">Live Operational Alerts & Exceptions</div>
+  <div class="card"><table><thead><tr><th>Branch</th><th>Alert Type</th><th>Severity</th><th>Time</th><th>Details</th></tr></thead><tbody id="alertTable"></tbody></table></div>
+
+  <div class="footer"><span>Store Inventory Module — Operational Intelligence Dashboard</span><span class="fl"><span class="fd"></span> Real-time · Powered by Shipsy</span></div>
+</div>
+
+<script>
+// ─── Seeded Random ──────────────────────────────────────────
+function seededRandom(seed){let s=seed;return function(){s=(s*16807+0)%2147483647;return(s-1)/2147483646}}
+function hashStr(str){let h=0;for(let i=0;i<str.length;i++){h=((h<<5)-h)+str.charCodeAt(i);h|=0}return Math.abs(h)}
+function rng(branch){return seededRandom(hashStr(branch))}
+function rBetween(r,min,max){return Math.round(min+r()*(max-min))}
+function rFloat(r,min,max,dec){return parseFloat((min+r()*(max-min)).toFixed(dec||1))}
+
+// ─── Branch Data ────────────────────────────────────────────
+const branchProfiles = {
+  "Mumbai Central":  {scale:1.0, peakHour:"10:00",staff:54,efficiency:0.95},
+  "Delhi NCR":       {scale:0.92,peakHour:"09:00",staff:48,efficiency:0.91},
+  "Bangalore South": {scale:0.78,peakHour:"10:00",staff:38,efficiency:0.93},
+  "Chennai Hub":     {scale:0.65,peakHour:"09:00",staff:32,efficiency:0.87},
+  "Hyderabad East":  {scale:0.55,peakHour:"11:00",staff:28,efficiency:0.96},
+  "Pune Hinjewadi":  {scale:0.60,peakHour:"10:00",staff:30,efficiency:0.90},
+};
+const operatorNames=["R. Sharma","A. Patel","V. Kumar","S. Singh","P. Reddy","M. Gupta","D. Joshi","K. Nair","T. Yadav","N. Desai"];
+const zones=["11A","11B","12A","12B","13A","13B","13C","14A","14B","14C","15A","15B","15C","16A"];
+const alertTypes=[
+  {type:"Capacity Overflow",sev:"high",detail:"Dock at 95% capacity"},
+  {type:"Labour Shortage",sev:"medium",detail:"Operators absent, picking delayed"},
+  {type:"Inbound Surge",sev:"high",detail:"Unscheduled deliveries arriving"},
+  {type:"Equipment Down",sev:"low",detail:"Scanner offline in Zone 13B"},
+  {type:"Dispatch Delay",sev:"medium",detail:"Courier late by 45 min"},
+  {type:"Stock Discrepancy",sev:"medium",detail:"Cycle count variance detected"},
+  {type:"Safety Alert",sev:"high",detail:"Forklift near-miss reported Zone 14A"},
+];
+
+function generateBranchData(branch){
+  const r=rng(branch), p=branchProfiles[branch], s=p.scale;
+  const dates=['March 30, 2026','March 31, 2026','April 1, 2026','April 2, 2026','April 3, 2026','April 4, 2026'];
+  const shortDates=['Mar 30','Mar 31','Apr 1','Apr 2','Apr 3','Apr 4'];
+
+  // Outbound KPIs
+  const orderLines=rBetween(r,Math.round(80000*s),Math.round(140000*s));
+  const fullOpenOrders=rBetween(r,Math.round(180*s),Math.round(350*s));
+  const openOrderLines=rBetween(r,Math.round(15000*s),Math.round(28000*s));
+
+  // Invoice KPIs
+  const invoicedLines=rBetween(r,Math.round(1000*s),Math.round(2500*s));
+  const marginPct=rFloat(r,2.5,5.5);
+
+  // ASN Trend
+  const asnLines=dates.map((_,i)=>rBetween(r,Math.round(50*s+i*200*s),Math.round(200*s+i*500*s)));
+  const totalAsnLines=asnLines.reduce((a,b)=>a+b,0);
+
+  // GRN Trend
+  const grnLines=dates.map((_,i)=>rBetween(r,Math.round(30*s+i*150*s),Math.round(150*s+i*400*s)));
+  const totalGrnLines=grnLines.reduce((a,b)=>a+b,0);
+
+  // Inbound op times
+  const grnToPutaway=dates.map(()=>rBetween(r,Math.round(4*s+3),Math.round(15*s+10)));
+  const gpToGrn=dates.map(()=>rBetween(r,Math.round(3*s+2),Math.round(10*s+8)));
+  const asnToGp=dates.map(()=>rBetween(r,0,Math.round(14*s)));
+
+  // Picking
+  const openPicklistLines=rBetween(r,Math.round(8*s),Math.round(30*s));
+  const pickedLines=rBetween(r,Math.round(40000*s),Math.round(90000*s));
+  const pendInvToday=rBetween(r,Math.round(300*s),Math.round(900*s));
+  const pendInvOverall=rBetween(r,Math.round(350*s),Math.round(1000*s));
+  const pickingZones=zones.map(z=>({zone:z,openLines:rBetween(r,0,25),pickedLines:rBetween(r,100,900)}));
+
+  // Dispatch
+  const dispatchVol=dates.map((_,i)=>rBetween(r,Math.round(100*s+i*50*s),Math.round(300*s+i*120*s)));
+  const ontimePct=dates.map(()=>rFloat(r,82,98));
+
+  // Operators
+  const ops=[];const usedNames=[];
+  for(let i=0;i<8;i++){
+    let name;do{name=operatorNames[rBetween(r,0,operatorNames.length-1)]}while(usedNames.includes(name));
+    usedNames.push(name);
+    ops.push({name,tasks:rBetween(r,Math.round(80*p.efficiency),Math.round(155*p.efficiency)),
+      avgTime:rFloat(r,1.8,3.5),accuracy:rFloat(r,95.0,99.5),zone:zones[rBetween(r,0,zones.length-1)]});
+  }
+  ops.sort((a,b)=>b.tasks-a.tasks);
+
+  // Performance
+  const perf=[
+    {metric:"Picks/Hour",target:45,actual:rBetween(r,Math.round(38*p.efficiency),Math.round(48*p.efficiency)),unit:"picks"},
+    {metric:"Receive/Hour",target:30,actual:rBetween(r,Math.round(24*p.efficiency),Math.round(32*p.efficiency)),unit:"pallets"},
+    {metric:"Put-Away/Hour",target:25,actual:rBetween(r,Math.round(20*p.efficiency),Math.round(27*p.efficiency)),unit:"items"},
+    {metric:"Pack Accuracy",target:99.5,actual:rFloat(r,96.5*p.efficiency+2,99.8),unit:"%"},
+    {metric:"Dispatch On-Time",target:95,actual:rFloat(r,88*p.efficiency+5,97),unit:"%"},
+    {metric:"Avg Travel Time",target:3.0,actual:rFloat(r,2.2,4.2),unit:"min"},
+  ];
+
+  // Alerts
+  const alerts=[];const numAlerts=rBetween(r,3,6);const usedTypes=[];
+  for(let i=0;i<numAlerts;i++){
+    let at;do{at=alertTypes[rBetween(r,0,alertTypes.length-1)]}while(usedTypes.includes(at.type));
+    usedTypes.push(at.type);
+    const hh=rBetween(r,6,17),mm=rBetween(r,0,59);
+    alerts.push({branch,type:at.type,severity:at.sev,time:`${String(hh>12?hh-12:hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} ${hh>=12?'PM':'AM'}`,detail:at.detail});
+  }
+
+  return {orderLines,fullOpenOrders,openOrderLines,invoicedLines,marginPct,
+    asnLines,totalAsnLines,grnLines,totalGrnLines,
+    grnToPutaway,gpToGrn,asnToGp,
+    openPicklistLines,pickedLines,pendInvToday,pendInvOverall,pickingZones,
+    dispatchVol,ontimePct,ops,perf,alerts,dates,shortDates};
+}
+
+// ─── State ──────────────────────────────────────────────────
+let isDark=false,currentBranch="Mumbai Central",data=generateBranchData("Mumbai Central");
+const charts={};
+
+function toggleTheme(){isDark=!isDark;document.body.setAttribute('data-theme',isDark?'dark':'');document.getElementById('themeToggle').textContent=isDark?'Light Mode':'Dark Mode';rebuildCharts()}
+function switchBranch(b){currentBranch=b;data=generateBranchData(b);renderAll()}
+function updateTime(){document.getElementById('liveTime').textContent='Live — '+new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}
+updateTime();setInterval(updateTime,60000);
+
+function gc(v){return getComputedStyle(document.body).getPropertyValue(v).trim()}
+function cc(){return{c1:gc('--c1'),c2:gc('--c2'),c3:gc('--c3'),c4:gc('--c4'),c5:gc('--c5'),c6:gc('--c6'),teal:gc('--teal'),navy:gc('--navy'),text:gc('--text-sec'),grid:gc('--border'),surface:gc('--surface'),surfAlt:gc('--surface-alt')}}
+
+// ─── KPI Cards ──────────────────────────────────────────────
+function renderOutbound(){
+  const d=data;
+  const olPct=rFloat(rng(currentBranch+'ol'),1,5);const olDir=rBetween(rng(currentBranch+'old'),0,1)?'up':'down';
+  document.getElementById('outboundCards').innerHTML=`
+    <div class="kc flash"><div class="kl">Today's Order Lines</div><div class="kv">${d.orderLines.toLocaleString()}</div><div class="ksub">April 8, 2026, 12:00 AM</div><div class="kch ${olDir}">${olDir==='up'?'↑':'↓'} ${olPct}% vs. previous day</div></div>
+    <div class="kc flash"><div class="kv navy">${d.fullOpenOrders}</div><div class="kl">Full Open Orders</div></div>
+    <div class="kc flash"><div class="kv navy">${d.openOrderLines.toLocaleString()}</div><div class="kl">Open Order Lines</div></div>`;
+}
+function renderInvoice(){
+  const d=data;
+  const invPct=rFloat(rng(currentBranch+'inv'),15,35);
+  document.getElementById('invoiceCards').innerHTML=`
+    <div class="kc flash"><div class="kl">Today's Invoiced Lines</div><div class="kv">${d.invoicedLines.toLocaleString()}</div><div class="ksub">April 8, 2026</div><div class="kch down">↓ ${invPct}% vs. previous day</div></div>
+    <div class="kc flash"><div class="kl">Margin %</div><div class="kv teal">${d.marginPct}%</div></div>
+    <div class="kc flash"><div class="kl">Pending Invoice Lines</div><div class="kv">${(d.pendInvToday+d.pendInvOverall).toLocaleString()}</div></div>`;
+}
+
+// ─── Charts ─────────────────────────────────────────────────
+function buildCharts(){
+  const c=cc(),d=data;
+  const baseOpts=(extra)=>({responsive:true,maintainAspectRatio:false,animation:{duration:500},
+    plugins:{legend:{labels:{color:c.text,font:{family:'Inter',size:11},padding:12,usePointStyle:true,pointStyleWidth:8}}},
+    scales:{x:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}},y:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}}},...extra});
+
+  // ASN Trend - bar + line combo
+  charts.asn=new Chart(document.getElementById('cAsn'),{type:'bar',data:{labels:d.shortDates,datasets:[
+    {type:'bar',label:'Lines',data:d.asnLines,backgroundColor:c.teal+'cc',borderRadius:4,order:2},
+  ]},options:baseOpts()});
+  document.getElementById('asnSummary').innerHTML=`<div style="margin-bottom:16px"><div style="font-size:36px;font-weight:800;color:var(--text)">${d.totalAsnLines.toLocaleString()}</div><div style="font-size:13px;color:var(--text-sec)">Total ASN Lines</div></div>`;
+
+  // GRN Trend
+  charts.grn=new Chart(document.getElementById('cGrn'),{type:'bar',data:{labels:d.shortDates,datasets:[
+    {type:'bar',label:'Lines',data:d.grnLines,backgroundColor:c.teal+'cc',borderRadius:4,order:2},
+  ]},options:baseOpts()});
+  document.getElementById('grnSummary').innerHTML=`<div style="margin-bottom:16px"><div style="font-size:36px;font-weight:800;color:var(--text)">${d.totalGrnLines.toLocaleString()}</div><div style="font-size:13px;color:var(--text-sec)">Total GRN Lines</div></div>`;
+
+  // Inbound Op Times - stacked bar
+  charts.inboundOps=new Chart(document.getElementById('cInboundOps'),{type:'bar',data:{labels:d.shortDates,datasets:[
+    {label:'GRN to Putaway (Hrs)',data:d.grnToPutaway,backgroundColor:c.teal,borderRadius:0},
+    {label:'GP to GRN (Hrs)',data:d.gpToGrn,backgroundColor:c.navy,borderRadius:0}
+  ]},options:{...baseOpts(),scales:{x:{stacked:true,ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}},y:{stacked:true,ticks:{color:c.text,font:{size:10},callback:v=>v+'Hrs'},grid:{color:c.grid+'33'}}}}});
+
+  // ASN to GP
+  charts.asnGp=new Chart(document.getElementById('cAsnGp'),{type:'bar',data:{labels:d.shortDates,datasets:[
+    {label:'Hours',data:d.asnToGp,backgroundColor:c.navy,borderRadius:4}
+  ]},options:{...baseOpts(),plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.raw+'Hrs'}}},scales:{x:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}},y:{ticks:{color:c.text,font:{size:10},callback:v=>v+'Hrs'},grid:{color:c.grid+'33'}}}}});
+
+  // Gauge charts
+  const gaugeOpts=(val,max,label)=>{
+    const pct=val/max;
+    const color=pct<0.33?c.c5:pct<0.66?c.c4:c.c6;
+    return{type:'doughnut',data:{datasets:[{data:[val,max-val],backgroundColor:[color,c.surfAlt],borderWidth:0,circumference:180,rotation:270}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{enabled:false}}}};
+  };
+  charts.gOpen=new Chart(document.getElementById('gOpen'),gaugeOpts(d.openPicklistLines,50000,''));
+  charts.gPicked=new Chart(document.getElementById('gPicked'),gaugeOpts(d.pickedLines,150000,''));
+  charts.gPendToday=new Chart(document.getElementById('gPendToday'),gaugeOpts(d.pendInvToday,150000,''));
+  charts.gPendOverall=new Chart(document.getElementById('gPendOverall'),gaugeOpts(d.pendInvOverall,100000,''));
+
+  // Add center text for gauges
+  setTimeout(()=>{
+    addGaugeText('gOpen',d.openPicklistLines.toLocaleString());
+    addGaugeText('gPicked',d.pickedLines.toLocaleString());
+    addGaugeText('gPendToday',d.pendInvToday.toLocaleString());
+    addGaugeText('gPendOverall',d.pendInvOverall.toLocaleString());
+  },100);
+
+  // Dispatch
+  charts.dispatch=new Chart(document.getElementById('cDispatch'),{type:'bar',data:{labels:d.shortDates,datasets:[
+    {label:'Dispatched',data:d.dispatchVol,backgroundColor:c.teal+'cc',borderRadius:4}
+  ]},options:baseOpts()});
+
+  // On-time %
+  charts.ontime=new Chart(document.getElementById('cOntime'),{type:'line',data:{labels:d.shortDates,datasets:[
+    {label:'On-Time %',data:d.ontimePct,borderColor:c.navy,backgroundColor:c.navy+'18',fill:true,borderWidth:2.5,tension:0.4,pointRadius:4}
+  ]},options:{...baseOpts(),scales:{x:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}},y:{min:75,max:100,ticks:{color:c.text,font:{size:10},callback:v=>v+'%'},grid:{color:c.grid+'33'}}}}});
+}
+
+function addGaugeText(canvasId,text){
+  const canvas=document.getElementById(canvasId);
+  const parent=canvas.parentElement;
+  let existing=parent.querySelector('.gauge-center');
+  if(existing)existing.remove();
+  const div=document.createElement('div');
+  div.className='gauge-center';
+  div.style.cssText='position:absolute;bottom:30px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:800;color:var(--text);text-align:center';
+  div.textContent=text;
+  parent.style.position='relative';
+  parent.appendChild(div);
+}
+
+// ─── Picking Table ──────────────────────────────────────────
+function renderPickingTable(){
+  document.getElementById('pickingTable').innerHTML=data.pickingZones.map(z=>{
+    const bg=z.openLines>15?'background:rgba(214,48,49,0.06)':'';
+    return `<tr style="${bg}"><td style="font-weight:600">${z.zone}</td><td style="text-align:center;${z.openLines>10?'color:var(--danger);font-weight:700':''}">${z.openLines}</td><td style="text-align:center">${z.pickedLines}</td></tr>`;
+  }).join('');
+}
+
+// ─── Operator Table ─────────────────────────────────────────
+function renderOpTable(){
+  document.getElementById('opTable').innerHTML=data.ops.map((op,i)=>{
+    const ac=op.accuracy>=98?'color:var(--success)':op.accuracy>=97?'color:var(--warning)':'color:var(--danger)';
+    return `<tr><td><strong>${op.name}</strong></td><td>${op.tasks}</td><td>${op.avgTime}m</td><td style="${ac};font-weight:600">${op.accuracy}%</td><td style="color:var(--text-sec)">${op.zone}</td></tr>`;
+  }).join('');
+}
+
+// ─── Perf Bars ──────────────────────────────────────────────
+function renderPerfBars(){
+  document.getElementById('perfBars').innerHTML=data.perf.map(m=>{
+    const pct=m.unit==="min"?Math.max(0,100-((m.actual-m.target)/m.target)*100):(m.actual/m.target)*100;
+    const ok=m.unit==="min"?m.actual<=m.target:m.actual>=m.target;
+    const cls=ok?'ok':pct>80?'warn':'bad';
+    return `<div class="pbar"><div class="pbar-head"><span class="pbar-label">${m.metric}</span><span class="pbar-val">${m.actual} / ${m.target} ${m.unit}</span></div><div class="pbar-track"><div class="pbar-fill ${cls}" style="width:${Math.min(pct,100)}%"></div></div></div>`;
+  }).join('');
+}
+
+// ─── Alerts ─────────────────────────────────────────────────
+function renderAlerts(){
+  document.getElementById('alertTable').innerHTML=data.alerts.map(a=>{
+    const bg=a.severity==='high'?'background:rgba(214,48,49,0.04)':'';
+    return `<tr style="${bg}"><td><strong>${a.branch}</strong></td><td>${a.type}</td><td><span class="badge ${a.severity}">${a.severity}</span></td><td style="font-family:monospace;color:var(--text-sec)">${a.time}</td><td style="color:var(--text-sec)">${a.detail}</td></tr>`;
+  }).join('');
+}
+
+// ─── Master ─────────────────────────────────────────────────
+function destroyCharts(){Object.keys(charts).forEach(k=>{charts[k].destroy();delete charts[k]})}
+function rebuildCharts(){destroyCharts();buildCharts()}
+function renderAll(){
+  renderOutbound();renderInvoice();destroyCharts();buildCharts();
+  renderPickingTable();renderOpTable();renderPerfBars();renderAlerts();
+}
+renderAll();
+</script>
+</body>
+</html>

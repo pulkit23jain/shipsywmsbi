@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Visibility & Network Reporting — SIM Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f6fa;--surface:#fff;--surface-alt:#f0f2f8;--text:#2d3436;--text-sec:#636e72;--border:#dfe6e9;
+  --primary:#5bb5b5;--secondary:#5b6abf;--accent:#7c5cbf;--success:#00b894;--warning:#fdcb6e;--danger:#d63031;
+  --shadow:0 2px 8px rgba(0,0,0,0.06);
+  --c1:#5bb5b5;--c2:#5b6abf;--c3:#a29bfe;--c4:#fdcb6e;--c5:#00b894;--c6:#e17055;
+  --teal:#5bb5b5;--navy:#5b6abf;--lteal:rgba(91,181,181,0.12);--lnavy:rgba(91,106,191,0.12)
+}
+[data-theme="dark"]{
+  --bg:#1a1a2e;--surface:#16213e;--surface-alt:#0f3460;--text:#eaf0f1;--text-sec:#a4b0be;--border:#2d3436;
+  --primary:#6ec6c6;--secondary:#7b8cde;--accent:#a29bfe;--success:#55efc4;--warning:#ffeaa7;--danger:#ff7675;
+  --shadow:0 2px 8px rgba(0,0,0,0.3);
+  --c1:#6ec6c6;--c2:#7b8cde;--c3:#a29bfe;--c4:#ffeaa7;--c5:#55efc4;--c6:#fab1a0;
+  --teal:#6ec6c6;--navy:#7b8cde;--lteal:rgba(110,198,198,0.15);--lnavy:rgba(123,140,222,0.15)
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);transition:background .3s,color .3s}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--text-sec);border-radius:3px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes flash{0%{opacity:.4}100%{opacity:1}}.flash{animation:flash .35s ease}
+select option{color:#2d3436}
+
+.header{background:var(--surface);padding:18px 32px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.08);border-bottom:3px solid var(--primary)}
+.header h1{font-size:20px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.header p{font-size:12px;color:var(--text-sec);margin-top:2px}
+.hc{display:flex;align-items:center;gap:10px}
+.hc select,.hc button{background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:7px 14px;color:var(--text);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit}
+.hc select{padding-right:28px;appearance:none}
+.live{cursor:default;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-sec)}
+.ldot{width:7px;height:7px;border-radius:4px;background:#00b894;animation:pulse 2s infinite}
+
+.container{padding:24px 32px;max-width:1440px;margin:0 auto}
+.st{font-size:16px;font-weight:700;color:var(--secondary);margin:32px 0 14px;padding-left:12px;border-left:4px solid var(--primary)}
+
+.kg4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kc{background:var(--surface);border-radius:12px;padding:20px 24px;box-shadow:var(--shadow);border:1px solid var(--border);animation:fadeIn .4s ease;text-align:center}
+.kc.bdr-teal{border-left:4px solid var(--teal)}.kc.bdr-navy{border-left:4px solid var(--navy)}.kc.bdr-warn{border-left:4px solid var(--danger)}.kc.bdr-accent{border-left:4px solid var(--accent)}
+.kl{font-size:11px;color:var(--text-sec);font-weight:500;margin-bottom:6px}
+.kv{font-size:28px;font-weight:800;color:var(--text);line-height:1.2}
+.kch{font-size:11px;margin-top:4px;font-weight:600}.kch.up{color:var(--success)}.kch.down{color:var(--danger)}
+.ksub{font-size:11px;color:var(--text-sec);margin-top:2px}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--surface);border-radius:12px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);animation:fadeIn .5s ease;overflow:hidden}
+.ct{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ct .dot{width:10px;height:10px;border-radius:3px}.ct .dot.t{background:var(--primary)}.ct .dot.n{background:var(--secondary)}
+.chart-box{position:relative;width:100%;height:280px}.chart-box.tall{height:300px}.chart-box.short{height:220px}
+
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{padding:10px 12px;font-size:10px;font-weight:600;color:var(--text-sec);text-align:left;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);background:var(--surface-alt)}
+td{padding:10px 12px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border)}
+tr:hover td{background:var(--surface-alt)}
+.good{color:var(--success);font-weight:600}.med{color:var(--warning);font-weight:600}.bad{color:var(--danger);font-weight:600}
+
+.cb{display:flex;align-items:center;gap:8px;min-width:100px}
+.cbt{flex:1;height:8px;border-radius:4px;background:var(--surface-alt);overflow:hidden}
+.cbf{height:100%;border-radius:4px;transition:width .4s}.cbf.gn{background:var(--success)}.cbf.yl{background:var(--warning)}.cbf.rd{background:var(--danger)}
+.cbp{font-size:11px;color:var(--text-sec);font-weight:500;min-width:32px}
+
+.badge{padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;text-transform:uppercase}
+.badge.high{background:rgba(214,48,49,0.1);color:var(--danger)}.badge.medium{background:rgba(253,203,110,0.2);color:#e17055}.badge.low{background:rgba(0,184,148,0.1);color:var(--success)}
+.badge.normal{background:rgba(0,184,148,0.1);color:var(--success)}.badge.near-full{background:rgba(253,203,110,0.2);color:#e17055}
+.badge.full{background:rgba(91,181,181,0.1);color:var(--primary)}.badge.empty{background:rgba(100,116,139,0.1);color:var(--text-sec)}.badge.critical{background:rgba(214,48,49,0.1);color:var(--danger)}.badge.low-stock{background:rgba(253,203,110,0.2);color:#e17055}
+
+/* Gauge */
+.gg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.ga{background:var(--surface-alt);border-radius:10px;padding:14px;text-align:center;border:1px solid var(--border)}
+.gal{font-size:10px;font-weight:600;color:var(--text-sec);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.gav{font-size:26px;font-weight:800;line-height:1}.gav.ok{color:var(--success)}.gav.wn{color:var(--warning)}
+.gat{font-size:10px;color:var(--text-sec);margin-top:4px}
+.gar{height:6px;border-radius:3px;background:var(--surface);margin-top:8px;overflow:hidden}
+.gaf{height:100%;border-radius:3px;transition:width .6s}.gaf.ok{background:var(--success)}.gaf.wn{background:var(--warning)}
+
+/* Productivity bars */
+.pbar{margin-bottom:10px}.pbar-head{display:flex;justify-content:space-between;margin-bottom:3px}
+.pbar-label{font-size:12px;font-weight:500;color:var(--text)}.pbar-val{font-size:11px;color:var(--text-sec)}
+.pbar-track{height:8px;border-radius:4px;background:var(--surface-alt);overflow:hidden}
+.pbar-fill{height:100%;border-radius:4px;transition:width .6s}
+.pbar-fill.ok{background:var(--primary)}.pbar-fill.warn{background:var(--warning)}.pbar-fill.bad{background:var(--danger)}
+
+.footer{margin-top:40px;padding:16px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;color:var(--text-sec);font-size:11px}
+.fl{display:flex;align-items:center;gap:6px}.fld{width:7px;height:7px;border-radius:4px;background:var(--success)}
+@media(max-width:1200px){.kg4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.kg4,.g2,.g3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>Inventory Visibility & Network Reporting</h1><p>Store Inventory Module — Escorts Kubota Spare Parts Warehouse</p></div>
+  <div class="hc">
+    <select id="branchSelect" onchange="switchBranch(this.value)">
+      <option>All Branches</option><option>Mumbai Central</option><option>Delhi NCR</option><option>Bangalore South</option>
+      <option>Chennai Hub</option><option>Hyderabad East</option><option>Pune Hinjewadi</option><option>Kolkata DC</option><option>Ahmedabad West</option>
+    </select>
+    <button id="themeToggle" onclick="toggleTheme()">Dark Mode</button>
+    <div class="live"><span class="ldot"></span><span id="liveTime"></span></div>
+  </div>
+</div>
+<div class="container">
+
+  <!-- Top KPI Cards: Stock Available, Reserve, Damage, VOR -->
+  <div class="kg4" id="kpiGrid"></div>
+
+  <!-- Current Inventory Overview - Doughnuts by SKU Group -->
+  <div class="st">Current Inventory Overview</div>
+  <div class="g2">
+    <div class="card"><div class="ct"><span class="dot t"></span>Current Inventory Quantity by SKU Group</div><div class="chart-box"><canvas id="cCatQty"></canvas></div></div>
+    <div class="card"><div class="ct"><span class="dot n"></span>SKU Group Distribution (SKU Count)</div><div class="chart-box"><canvas id="cCatSku"></canvas></div></div>
+  </div>
+
+  <!-- Location Level Inventory Snapshot -->
+  <div class="st">Location Level Inventory Snapshot</div>
+  <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Location</th><th>SKU Code</th><th>SKU Description</th><th>SKU Group</th><th>Qty</th><th>Capacity</th><th>Utilisation</th><th>Status</th></tr></thead><tbody id="locTable"></tbody></table></div></div>
+
+  <!-- Picking Productivity by Warehouse User -->
+  <div class="st">Picking Productivity — Warehouse Users</div>
+  <div class="g2">
+    <div class="card"><div class="ct"><span class="dot t"></span>Picks per Hour by User</div><div class="chart-box tall"><canvas id="cPickUser"></canvas></div></div>
+    <div class="card"><div class="ct"><span class="dot n"></span>User Picking Performance</div><div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table><thead><tr><th>User</th><th>Lines Picked</th><th>Picks/Hr</th><th>Accuracy</th><th>Avg Time/Pick</th><th>Zone</th></tr></thead><tbody id="pickTable"></tbody></table></div></div>
+  </div>
+  <div class="g2" style="margin-top:16px">
+    <div class="card"><div class="ct"><span class="dot t"></span>Daily Picking Volume Trend</div><div class="chart-box"><canvas id="cPickTrend"></canvas></div></div>
+    <div class="card"><div class="ct">Picking Efficiency vs Target</div><div id="pickBars" style="margin-top:8px"></div></div>
+  </div>
+
+  <!-- Shrink & Turns -->
+  <div class="st">Shrink Rate & Stock Turns</div>
+  <div class="g2">
+    <div class="card"><div class="ct"><span class="dot t"></span>Shrink Rate & Stock Turns Trend</div><div class="chart-box"><canvas id="cShrink"></canvas></div></div>
+    <div class="card"><div class="ct">Network KPI Gauges vs Targets</div><div id="gauges" class="gg"></div></div>
+  </div>
+
+  <!-- Exception Reporting -->
+  <div class="st">Exception Reporting</div>
+  <div class="card"><table><thead><tr><th>Exception Type</th><th>Count</th><th>Branches</th><th>Trend</th><th>Severity</th><th>Details</th></tr></thead><tbody id="excTable"></tbody></table></div>
+
+  <!-- Branch Network Report -->
+  <div class="st">Comprehensive Branch Network Report</div>
+  <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Branch</th><th>SKUs</th><th>Units</th><th>Accuracy</th><th>Fill Rate</th><th>Shrink</th><th>Turns</th></tr></thead><tbody id="branchTable"></tbody></table></div></div>
+
+  <div class="footer"><span>Store Inventory Module — Inventory Visibility & Network Reporting</span><span class="fl"><span class="fld"></span> Real-time sync · Powered by Shipsy</span></div>
+</div>
+<script>
+// ─── Seeded Random ──────────────────────────────────────────
+function seedRng(seed){let s=seed;return function(){s=(s*16807+0)%2147483647;return(s-1)/2147483646}}
+function hash(str){let h=0;for(let i=0;i<str.length;i++){h=((h<<5)-h)+str.charCodeAt(i);h|=0}return Math.abs(h)}
+function rng(b){return seedRng(hash(b))}
+function ri(r,mn,mx){return Math.round(mn+r()*(mx-mn))}
+function rf(r,mn,mx,d){return parseFloat((mn+r()*(mx-mn)).toFixed(d||1))}
+
+// ─── Actual SKU data from Excel ─────────────────────────────
+const skuData=[
+  {code:"EKL-OFL-001",desc:"Engine Oil Filter - Farmtrac 6055",group:"Filters",category:"Engine Parts",uom:"PCS",wt:0.35},
+  {code:"EKL-AFL-002",desc:"Air Filter Element - Powertrac 439",group:"Filters",category:"Engine Parts",uom:"PCS",wt:0.55},
+  {code:"EKL-FFL-003",desc:"Fuel Filter Assembly - Farmtrac 6050",group:"Filters",category:"Engine Parts",uom:"PCS",wt:0.28},
+  {code:"EKL-CLP-004",desc:"Clutch Plate 11 Inch - Farmtrac 60",group:"Transmission",category:"Transmission Parts",uom:"PCS",wt:3.2},
+  {code:"EKL-BRS-005",desc:"Brake Shoe Set - Powertrac 434",group:"Braking",category:"Brake Parts",uom:"SET",wt:2.5},
+  {code:"EKL-PST-006",desc:"Piston Assembly with Rings - Farmtrac 60",group:"Engine",category:"Engine Parts",uom:"SET",wt:4.8},
+  {code:"EKL-CYL-007",desc:"Cylinder Liner Sleeve - Powertrac 445",group:"Engine",category:"Engine Parts",uom:"PCS",wt:3.6},
+  {code:"EKL-HDF-008",desc:"Hydraulic Oil Filter - Farmtrac 6065",group:"Filters",category:"Hydraulic Parts",uom:"PCS",wt:0.45},
+  {code:"EKL-STR-009",desc:"Starter Motor 12V - Powertrac Euro 50",group:"Electrical",category:"Electrical Parts",uom:"PCS",wt:5.2},
+  {code:"EKL-ALT-010",desc:"Alternator 45A - Farmtrac 6050",group:"Electrical",category:"Electrical Parts",uom:"PCS",wt:4.1},
+  {code:"EKL-FIP-011",desc:"Fuel Injection Pump - Farmtrac 6055",group:"Fuel System",category:"Engine Parts",uom:"PCS",wt:6.5},
+  {code:"EKL-RDB-012",desc:"Radiator Assembly - Powertrac 439 DS",group:"Cooling",category:"Cooling Parts",uom:"PCS",wt:8.5},
+  {code:"EKL-CRD-013",desc:"Connecting Rod Assembly - Farmtrac 60",group:"Engine",category:"Engine Parts",uom:"PCS",wt:1.8},
+  {code:"EKL-WPM-014",desc:"Water Pump Assembly - Powertrac 445",group:"Cooling",category:"Cooling Parts",uom:"PCS",wt:2.2},
+  {code:"EKL-HGK-015",desc:"Head Gasket Set - Farmtrac 6065",group:"Engine",category:"Engine Parts",uom:"SET",wt:0.65},
+];
+const skuGroups=["Filters","Engine","Electrical","Transmission","Braking","Cooling","Fuel System"];
+const locationPrefixes=["ZONE_A-R01-","ZONE_A-R02-","ZONE_A-R03-","ZONE_B-R01-","ZONE_B-R02-","ZONE_C-R01-","ZONE_C-R02-","ZONE_D-R01-"];
+const warehouseUsers=["R. Sharma","A. Patel","V. Kumar","S. Singh","P. Reddy","M. Gupta","D. Joshi","K. Nair","T. Yadav","N. Desai","H. Verma","B. Choudhary"];
+const pickZones=["ZONE_A","ZONE_B","ZONE_C","ZONE_D"];
+
+// ─── Branch profiles ────────────────────────────────────────
+const branchMeta={
+  "All Branches":    {skus:227000,units:4850000,acc:98.2,fill:94.5,shrink:0.9,turns:8.3,scale:1.0},
+  "Mumbai Central":  {skus:3420,units:72400,acc:98.2,fill:94.5,shrink:0.8,turns:8.2,scale:1.0},
+  "Delhi NCR":       {skus:3180,units:68900,acc:97.8,fill:93.1,shrink:1.1,turns:7.8,scale:0.92},
+  "Bangalore South": {skus:2890,units:61200,acc:98.5,fill:95.2,shrink:0.6,turns:8.5,scale:0.78},
+  "Chennai Hub":     {skus:2650,units:54800,acc:97.1,fill:91.8,shrink:1.4,turns:7.2,scale:0.65},
+  "Hyderabad East":  {skus:2410,units:49300,acc:98.8,fill:96.1,shrink:0.5,turns:8.8,scale:0.55},
+  "Pune Hinjewadi":  {skus:2530,units:52100,acc:97.5,fill:92.7,shrink:1.0,turns:7.6,scale:0.60},
+  "Kolkata DC":      {skus:1980,units:41200,acc:99.1,fill:97.3,shrink:0.3,turns:9.1,scale:0.45},
+  "Ahmedabad West":  {skus:1750,units:36400,acc:96.5,fill:89.4,shrink:1.8,turns:6.8,scale:0.40},
+};
+const branchNames=Object.keys(branchMeta).filter(b=>b!=='All Branches');
+
+function generateData(branch){
+  const r=rng(branch),m=branchMeta[branch],isAll=branch==="All Branches",s=m.scale;
+
+  // Top KPI cards: Stock Available, Reserve, Damage, VOR
+  const stockAvailable=ri(r,Math.round(40000*s),Math.round(85000*s));
+  const reserved=ri(r,Math.round(5000*s),Math.round(18000*s));
+  const damaged=ri(r,Math.round(200*s),Math.round(1200*s));
+  const vorOrders=ri(r,Math.round(50*s),Math.round(350*s));
+
+  // Category quantities by SKU Group
+  const catQtyRaw=skuGroups.map(()=>ri(r,8000,45000));
+  const catQtyTotal=catQtyRaw.reduce((a,b)=>a+b,0);
+  const catSkuRaw=skuGroups.map(()=>ri(r,80,600));
+  const catSkuTotal=catSkuRaw.reduce((a,b)=>a+b,0);
+
+  // Location level inventory (using actual SKUs)
+  const locData=[];
+  for(let i=0;i<12;i++){
+    const sku=skuData[i%skuData.length];
+    const cap=ri(r,20,200);
+    const qty=ri(r,0,cap);
+    const pct=Math.round(qty/cap*100);
+    const status=qty===0?'empty':pct>=97?'full':pct>=85?'near-full':pct<=10?'critical':pct<=25?'low-stock':'normal';
+    locData.push({loc:locationPrefixes[i%locationPrefixes.length]+String(ri(r,1,15)).padStart(2,'0'),
+      code:sku.code,desc:sku.desc,group:sku.group,qty,cap,pct,status});
+  }
+
+  // Picking productivity per user
+  const numUsers=ri(r,8,12);
+  const pickUsers=[];
+  const usedNames=[];
+  for(let i=0;i<numUsers;i++){
+    let name;do{name=warehouseUsers[ri(r,0,warehouseUsers.length-1)]}while(usedNames.includes(name));
+    usedNames.push(name);
+    const linesPicked=ri(r,Math.round(200*s),Math.round(900*s));
+    const picksHr=ri(r,Math.round(25*s),Math.round(55*s));
+    const accuracy=rf(r,94.5,99.8);
+    const avgTimePick=rf(r,0.8,2.5);
+    const zone=pickZones[ri(r,0,pickZones.length-1)];
+    pickUsers.push({name,linesPicked,picksHr,accuracy,avgTimePick,zone});
+  }
+  pickUsers.sort((a,b)=>b.picksHr-a.picksHr);
+
+  // Picking volume trend (last 6 days)
+  const pickDates=['Apr 3','Apr 4','Apr 5','Apr 6','Apr 7','Apr 8'];
+  const pickVolume=pickDates.map((_,i)=>ri(r,Math.round(1500*s+i*200*s),Math.round(4000*s+i*300*s)));
+
+  // Picking efficiency metrics
+  const pickMetrics=[
+    {metric:"Avg Picks/Hour",target:45,actual:ri(r,Math.round(32*s),Math.round(52*s)),unit:"picks"},
+    {metric:"Pick Accuracy",target:99.0,actual:rf(r,95.5,99.6),unit:"%"},
+    {metric:"Lines Picked Today",target:ri(r,Math.round(3000*s),Math.round(5000*s)),actual:ri(r,Math.round(2500*s),Math.round(5200*s)),unit:"lines"},
+    {metric:"Order Fulfilment Rate",target:95,actual:rf(r,88,98),unit:"%"},
+    {metric:"Avg Travel Time/Pick",target:1.5,actual:rf(r,1.0,2.4),unit:"min"},
+  ];
+
+  // Shrink/Turns trend
+  const months=['Oct','Nov','Dec','Jan','Feb','Mar'];
+  const acc=rf(r,m.acc-0.3,m.acc+0.3);
+  const fill=rf(r,m.fill-0.5,m.fill+0.5);
+  const shrink=rf(r,Math.max(0.1,m.shrink-0.2),m.shrink+0.2);
+  const turns=rf(r,m.turns-0.3,m.turns+0.3);
+  const shrinkTrend=months.map((_,i)=>({shrink:rf(r,shrink+0.4-i*0.08,shrink+0.6-i*0.08),turns:rf(r,turns-0.8+i*0.15,turns-0.4+i*0.15)}));
+
+  // Exceptions
+  const excTypes=[
+    {type:"Slow-Moving Stock",detail:"SKUs with <2 turns in 90 days"},
+    {type:"Negative Stock",detail:"System shows negative on-hand"},
+    {type:"Variance > 5%",detail:"Cycle count variance exceeds threshold"},
+    {type:"Overstock Alert",detail:"Stock > 120% of max capacity"},
+    {type:"Damaged Inventory",detail:"Items flagged as damaged in inspection"},
+    {type:"Zero Stock (Active SKU)",detail:"Active items with zero on-hand"},
+  ];
+  const exceptions=excTypes.map(et=>({...et,count:ri(r,isAll?20:5,isAll?400:80),branches:ri(r,isAll?3:1,isAll?25:5),
+    trend:r()>0.5?'up':'down',severity:r()<0.3?'low':r()<0.6?'medium':'high'}));
+
+  // Branch table
+  const branchTableData=branchNames.map(bn=>{
+    const bm=branchMeta[bn],br=rng(bn+'tbl');
+    return{branch:bn,skus:bm.skus,units:bm.units,acc:rf(br,bm.acc-0.3,bm.acc+0.3),fill:rf(br,bm.fill-0.5,bm.fill+0.5),
+      shrink:rf(br,Math.max(0.1,bm.shrink-0.2),bm.shrink+0.2),turns:rf(br,bm.turns-0.3,bm.turns+0.3)};
+  });
+
+  return{stockAvailable,reserved,damaged,vorOrders,
+    catQtyRaw,catQtyTotal,catSkuRaw,catSkuTotal,locData,
+    pickUsers,pickDates,pickVolume,pickMetrics,
+    acc,fill,shrink,turns,shrinkTrend,months,
+    exceptions,branchTableData,isAll};
+}
+
+// ─── State ──────────────────────────────────────────────────
+let isDark=false,currentBranch="All Branches",data=generateData("All Branches");
+const charts={};
+
+function toggleTheme(){isDark=!isDark;document.body.setAttribute('data-theme',isDark?'dark':'');document.getElementById('themeToggle').textContent=isDark?'Light Mode':'Dark Mode';rebuildCharts()}
+function switchBranch(b){currentBranch=b;data=generateData(b);renderAll()}
+function updateTime(){document.getElementById('liveTime').textContent='Live — '+new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}
+updateTime();setInterval(updateTime,60000);
+function gc(v){return getComputedStyle(document.body).getPropertyValue(v).trim()}
+function cc(){return{c1:gc('--c1'),c2:gc('--c2'),c3:gc('--c3'),c4:gc('--c4'),c5:gc('--c5'),c6:gc('--c6'),teal:gc('--teal'),navy:gc('--navy'),text:gc('--text-sec'),grid:gc('--border'),surface:gc('--surface'),surfAlt:gc('--surface-alt')}}
+
+// ─── KPI Cards: Stock Available, Reserve, Damage, VOR ───────
+function renderKPIs(){
+  const d=data;
+  document.getElementById('kpiGrid').innerHTML=`
+    <div class="kc bdr-teal flash"><div class="kl">Stock Available</div><div class="kv" style="color:var(--teal)">${d.stockAvailable.toLocaleString()}</div><div class="ksub">Total units in stock</div></div>
+    <div class="kc bdr-navy flash"><div class="kl">Reserved</div><div class="kv" style="color:var(--navy)">${d.reserved.toLocaleString()}</div><div class="ksub">Against open orders</div></div>
+    <div class="kc bdr-warn flash"><div class="kl">Damaged</div><div class="kv" style="color:var(--danger)">${d.damaged.toLocaleString()}</div><div class="ksub">QC rejected units</div></div>
+    <div class="kc bdr-accent flash"><div class="kl">VOR Orders</div><div class="kv" style="color:var(--accent)">${d.vorOrders.toLocaleString()}</div><div class="ksub">Vehicle on Road</div></div>`;
+}
+
+// ─── Location Level Table ───────────────────────────────────
+function renderLocations(){
+  document.getElementById('locTable').innerHTML=data.locData.map(b=>{
+    const fc=b.pct>=95?'rd':b.pct>=80?'yl':'gn';
+    return `<tr><td style="font-family:monospace;color:var(--primary);font-weight:600;font-size:11px">${b.loc}</td><td style="font-family:monospace;color:var(--text-sec);font-size:11px">${b.code}</td><td>${b.desc}</td><td style="color:var(--text-sec)">${b.group}</td><td style="font-weight:600;${b.qty===0?'color:var(--danger)':''}">${b.qty}</td><td style="color:var(--text-sec)">${b.cap}</td><td><div class="cb"><div class="cbt"><div class="cbf ${fc}" style="width:${b.pct}%"></div></div><span class="cbp">${b.pct}%</span></div></td><td><span class="badge ${b.status}">${b.status.replace('-',' ')}</span></td></tr>`;
+  }).join('');
+}
+
+// ─── Picking Table ──────────────────────────────────────────
+function renderPickTable(){
+  document.getElementById('pickTable').innerHTML=data.pickUsers.map(u=>{
+    const ac=u.accuracy>=98?'good':u.accuracy>=96?'med':'bad';
+    return `<tr><td><strong>${u.name}</strong></td><td>${u.linesPicked}</td><td style="font-weight:700;color:var(--teal)">${u.picksHr}</td><td><span class="${ac}">${u.accuracy}%</span></td><td style="color:var(--text-sec)">${u.avgTimePick}m</td><td style="color:var(--text-sec)">${u.zone}</td></tr>`;
+  }).join('');
+}
+
+// ─── Picking Efficiency Bars ────────────────────────────────
+function renderPickBars(){
+  document.getElementById('pickBars').innerHTML=data.pickMetrics.map(m=>{
+    const pct=m.unit==="min"?Math.max(0,100-((m.actual-m.target)/m.target)*100):(m.actual/m.target)*100;
+    const ok=m.unit==="min"?m.actual<=m.target:m.actual>=m.target;
+    const cls=ok?'ok':pct>80?'warn':'bad';
+    return `<div class="pbar"><div class="pbar-head"><span class="pbar-label">${m.metric}</span><span class="pbar-val">${m.actual} / ${m.target} ${m.unit}</span></div><div class="pbar-track"><div class="pbar-fill ${cls}" style="width:${Math.min(pct,100)}%"></div></div></div>`;
+  }).join('');
+}
+
+// ─── Charts ─────────────────────────────────────────────────
+function buildCharts(){
+  const c=cc(),d=data;
+  const baseOpts=(extra)=>({responsive:true,maintainAspectRatio:false,animation:{duration:500},
+    plugins:{legend:{labels:{color:c.text,font:{family:'Inter',size:11},padding:12,usePointStyle:true,pointStyleWidth:8}}},
+    scales:{x:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}},y:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}}},...extra});
+
+  // Category Qty Doughnut
+  const grpColors=[c.teal,c.navy,c.c3,c.c4,c.c5,c.c6,'#636e72'];
+  charts.catQty=new Chart(document.getElementById('cCatQty'),{type:'doughnut',data:{
+    labels:skuGroups,datasets:[{data:d.catQtyRaw,backgroundColor:grpColors,borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'55%',animation:{duration:600},
+      plugins:{legend:{position:'left',labels:{color:c.text,font:{family:'Inter',size:11},padding:10,usePointStyle:true}},
+        tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.raw.toLocaleString()+' units'}}}}});
+
+  // Category SKU Doughnut
+  charts.catSku=new Chart(document.getElementById('cCatSku'),{type:'doughnut',data:{
+    labels:skuGroups,datasets:[{data:d.catSkuRaw,backgroundColor:grpColors,borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'55%',animation:{duration:600},
+      plugins:{legend:{position:'left',labels:{color:c.text,font:{family:'Inter',size:11},padding:10,usePointStyle:true}},
+        tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.raw.toLocaleString()+' SKUs'}}}}});
+
+  setTimeout(()=>{
+    addCenterText('cCatQty',d.catQtyTotal.toLocaleString(),'TOTAL QTY');
+    addCenterText('cCatSku',d.catSkuTotal.toLocaleString(),'TOTAL SKUs');
+  },100);
+
+  // Picks/Hr by User - horizontal bar
+  charts.pickUser=new Chart(document.getElementById('cPickUser'),{type:'bar',data:{
+    labels:d.pickUsers.map(u=>u.name),datasets:[{label:'Picks/Hour',data:d.pickUsers.map(u=>u.picksHr),backgroundColor:c.teal+'cc',borderRadius:4}]},
+    options:{...baseOpts(),indexAxis:'y',plugins:{legend:{display:false}}}});
+
+  // Picking Volume Trend
+  charts.pickTrend=new Chart(document.getElementById('cPickTrend'),{type:'bar',data:{
+    labels:d.pickDates,datasets:[{label:'Lines Picked',data:d.pickVolume,backgroundColor:c.teal+'cc',borderRadius:4}]},
+    options:baseOpts()});
+
+  // Shrink/Turns
+  charts.shrink=new Chart(document.getElementById('cShrink'),{type:'line',data:{labels:d.months,datasets:[
+    {label:'Shrink %',data:d.shrinkTrend.map(x=>x.shrink),borderColor:c.c6,backgroundColor:c.c6+'18',fill:true,borderWidth:2,yAxisID:'y'},
+    {label:'Stock Turns',data:d.shrinkTrend.map(x=>x.turns),borderColor:c.teal,backgroundColor:c.teal,borderWidth:2.5,pointRadius:4,yAxisID:'y1'}
+  ]},options:{responsive:true,maintainAspectRatio:false,elements:{line:{tension:.3}},animation:{duration:500},
+    scales:{x:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}},y:{position:'left',min:0,max:2.5,ticks:{color:c.text,font:{size:10}},grid:{color:c.grid+'33'}},y1:{position:'right',min:5,max:11,ticks:{color:c.text,font:{size:10}},grid:{display:false}}},
+    plugins:{legend:{labels:{color:c.text,font:{family:'Inter',size:11},usePointStyle:true}}}}});
+}
+
+function addCenterText(canvasId,val,label){
+  const canvas=document.getElementById(canvasId);
+  const parent=canvas.parentElement;
+  let existing=parent.querySelector('.donut-center');if(existing)existing.remove();
+  const div=document.createElement('div');div.className='donut-center';
+  div.style.cssText='position:absolute;top:50%;left:55%;transform:translate(-50%,-50%);text-align:center;pointer-events:none';
+  div.innerHTML=`<div style="font-size:18px;font-weight:800;color:var(--text)">${val}</div><div style="font-size:9px;color:var(--text-sec);font-weight:600;letter-spacing:1px">${label}</div>`;
+  parent.style.position='relative';parent.appendChild(div);
+}
+
+// ─── Exceptions ─────────────────────────────────────────────
+function renderExceptions(){
+  document.getElementById('excTable').innerHTML=data.exceptions.map(e=>{
+    const bg=e.severity==='high'?'background:rgba(214,48,49,0.04)':'';
+    const tr=e.trend==='up'?'<span style="color:var(--danger)">Rising</span>':'<span style="color:var(--success)">Falling</span>';
+    return `<tr style="${bg}"><td><strong>${e.type}</strong></td><td style="font-size:16px;font-weight:700">${e.count}</td><td style="color:var(--text-sec)">${e.branches}</td><td>${tr}</td><td><span class="badge ${e.severity}">${e.severity}</span></td><td style="font-size:12px;color:var(--text-sec)">${e.detail}</td></tr>`;
+  }).join('');
+}
+
+// ─── Branch Table ───────────────────────────────────────────
+function renderBranchTable(){
+  document.getElementById('branchTable').innerHTML=data.branchTableData.map(b=>{
+    const ac=b.acc>=98?'good':b.acc>=97?'med':'bad',fc=b.fill>=95?'good':b.fill>=92?'med':'bad',sc=b.shrink<=0.5?'good':b.shrink<=1.0?'med':'bad';
+    return `<tr><td><strong>${b.branch}</strong></td><td>${b.skus.toLocaleString()}</td><td>${b.units.toLocaleString()}</td><td><span class="${ac}">${b.acc}%</span></td><td><span class="${fc}">${b.fill}%</span></td><td><span class="${sc}">${b.shrink}%</span></td><td style="font-weight:500">${b.turns}x</td></tr>`;
+  }).join('');
+}
+
+// ─── Gauges ─────────────────────────────────────────────────
+function renderGauges(){
+  const d=data;
+  const kpis=[{name:"Stock Accuracy",val:d.acc,target:99.0,sfx:"%"},{name:"Fill Rate",val:d.fill,target:96.0,sfx:"%"},{name:"Shrink Rate",val:d.shrink,target:0.5,sfx:"%",inv:true},{name:"Stock Turns",val:d.turns,target:9.0,sfx:"x"}];
+  document.getElementById('gauges').innerHTML=kpis.map(k=>{
+    const pct=k.inv?Math.max(0,Math.min(100,((k.target*2-k.val)/(k.target*2))*100)):(k.val/k.target)*100;
+    const ok=k.inv?k.val<=k.target:k.val>=k.target;const cls=ok?'ok':'wn';
+    return `<div class="ga flash"><div class="gal">${k.name}</div><div class="gav ${cls}">${k.val}${k.sfx}</div><div class="gat">Target: ${k.target}${k.sfx}</div><div class="gar"><div class="gaf ${cls}" style="width:${Math.min(pct,100)}%"></div></div></div>`;
+  }).join('');
+}
+
+// ─── Master ─────────────────────────────────────────────────
+function destroyCharts(){Object.keys(charts).forEach(k=>{charts[k].destroy();delete charts[k]})}
+function rebuildCharts(){destroyCharts();buildCharts()}
+function renderAll(){renderKPIs();renderLocations();destroyCharts();buildCharts();renderPickTable();renderPickBars();renderExceptions();renderBranchTable();renderGauges()}
+renderAll();
+</script>
+</body>
+</html>
